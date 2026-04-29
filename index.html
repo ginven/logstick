@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Logstick</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <h1>Logstick</h1>
+    <p class="tagline">Track your hours, one stick at a time.</p>
+  </header>
+
+  <main>
+    <section class="week-controls">
+      <button id="prevWeek" type="button" aria-label="Previous week">&laquo;</button>
+      <button id="todayBtn" type="button">Today</button>
+      <button id="nextWeek" type="button" aria-label="Next week">&raquo;</button>
+      <span id="weekRange" class="week-range"></span>
+      <span id="weekTotal" class="week-total"></span>
+    </section>
+
+    <section class="calendar" id="calendar" aria-label="Weekly calendar"></section>
+
+    <section class="entry-form-section">
+      <h2 id="formTitle">Log hours</h2>
+      <form id="entryForm" class="entry-form">
+        <input type="hidden" id="entryId" />
+
+        <div class="field">
+          <label for="entryDate">Date</label>
+          <input type="date" id="entryDate" required />
+        </div>
+
+        <div class="field">
+          <label for="entryHours">Hours</label>
+          <input type="number" id="entryHours" min="0.25" max="24" step="0.25" required />
+        </div>
+
+        <div class="field field-wide">
+          <label for="entryProject">Project</label>
+          <input type="text" id="entryProject" placeholder="e.g. Logstick" required />
+        </div>
+
+        <div class="field field-wide">
+          <label for="entryDescription">Description</label>
+          <textarea id="entryDescription" rows="2" placeholder="What did you work on?"></textarea>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" id="saveBtn">Save</button>
+          <button type="button" id="cancelBtn" class="secondary" hidden>Cancel</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
