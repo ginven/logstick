@@ -14,11 +14,20 @@
 
   <main>
     <section class="week-controls">
-      <button id="prevWeek" type="button" aria-label="Previous week">&laquo;</button>
+      <button id="prevWeek" type="button" aria-label="Previous">&laquo;</button>
       <button id="todayBtn" type="button">Today</button>
-      <button id="nextWeek" type="button" aria-label="Next week">&raquo;</button>
+      <button id="nextWeek" type="button" aria-label="Next">&raquo;</button>
       <span id="weekRange" class="week-range"></span>
+
+      <div class="view-toggle" role="group" aria-label="View">
+        <button id="weekViewBtn" type="button" class="view-btn is-active">Week</button>
+        <button id="monthViewBtn" type="button" class="view-btn">Month</button>
+      </div>
+
+      <button id="logTodayBtn" type="button" class="log-today-btn">Log today</button>
+      <button id="exportCsvBtn" type="button" class="export-btn">Export CSV</button>
       <span id="weekTotal" class="week-total"></span>
+      <span id="weekProgress" class="week-progress" hidden></span>
     </section>
 
     <section class="calendar" id="calendar" aria-label="Weekly calendar"></section>
@@ -39,8 +48,8 @@
         </div>
 
         <div class="field field-wide">
-          <label for="entryProject">Project</label>
-          <input type="text" id="entryProject" placeholder="e.g. Logstick" required />
+          <label for="entryProject">Category / Project</label>
+          <select id="entryProject" required></select>
         </div>
 
         <div class="field field-wide">
@@ -56,6 +65,7 @@
     </section>
   </main>
 
+  <script src="categories.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

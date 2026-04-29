@@ -74,13 +74,75 @@ main {
   margin-left: 8px;
 }
 
-.week-total {
+.view-toggle {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.view-toggle .view-btn {
+  background: var(--surface);
+  border: none;
+  border-radius: 0;
+  padding: 6px 14px;
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--muted);
+  transition: background 0.15s, color 0.15s;
+}
+
+.view-toggle .view-btn + .view-btn {
+  border-left: 1px solid var(--border);
+}
+
+.view-toggle .view-btn.is-active {
+  background: var(--primary);
+  color: white;
+}
+
+.view-toggle .view-btn:not(.is-active):hover {
+  background: var(--accent);
+  color: var(--primary);
+}
+
+.log-today-btn,
+.export-btn {
   margin-left: auto;
+}
+
+.export-btn {
+  margin-left: 0;
+}
+
+.week-total {
   background: var(--accent);
   color: var(--primary);
   padding: 4px 12px;
   border-radius: 999px;
   font-weight: 600;
+}
+
+.week-progress {
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.week-progress.is-under {
+  background: #ffe9d6;
+  color: #b04a00;
+}
+
+.week-progress.is-on-target {
+  background: #d8f3df;
+  color: #1f7a3b;
+}
+
+.week-progress.is-over {
+  background: var(--accent);
+  color: var(--primary);
 }
 
 .calendar {
@@ -104,6 +166,91 @@ main {
 .day-card.is-today {
   border-color: var(--primary);
   box-shadow: 0 0 0 1px var(--primary), var(--shadow);
+}
+
+.day-card.is-weekend {
+  background-image: repeating-linear-gradient(
+    45deg,
+    transparent,
+    transparent 6px,
+    rgba(20, 22, 40, 0.025) 6px,
+    rgba(20, 22, 40, 0.025) 12px
+  );
+}
+
+.calendar.is-month {
+  grid-auto-rows: minmax(70px, auto);
+  gap: 4px;
+}
+
+.month-weekday {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 4px 6px;
+}
+
+.month-cell {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px;
+  min-height: 70px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  cursor: pointer;
+  font-size: 12px;
+  transition: background 0.1s;
+}
+
+.month-cell:hover {
+  background: var(--accent);
+}
+
+.month-cell.is-out-of-month {
+  background: transparent;
+  border-style: dashed;
+  color: var(--muted);
+  opacity: 0.55;
+}
+
+.month-cell.is-today {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 1px var(--primary);
+}
+
+.month-cell.is-weekend {
+  background-image: repeating-linear-gradient(
+    45deg,
+    transparent,
+    transparent 6px,
+    rgba(20, 22, 40, 0.025) 6px,
+    rgba(20, 22, 40, 0.025) 12px
+  );
+}
+
+.month-cell.has-leave {
+  background-color: #fff7e8;
+  border-color: #f0d8a0;
+}
+
+.month-cell-date {
+  font-weight: 600;
+  font-size: 13px;
+  align-self: flex-end;
+}
+
+.month-cell-total {
+  background: var(--accent);
+  color: var(--primary);
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  align-self: flex-start;
 }
 
 .day-header {
@@ -179,6 +326,40 @@ main {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.entry-item.is-leave {
+  background: #fff7e8;
+  border-color: #f0d8a0;
+}
+
+.entry-item .entry-badge {
+  display: inline-block;
+  background: #f0d8a0;
+  color: #7a5300;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  vertical-align: middle;
+}
+
+.field select {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 14px;
+  font-family: inherit;
+  color: var(--text);
+  background: var(--surface);
+}
+
+.field select:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--accent);
 }
 
 .entry-actions {
@@ -303,8 +484,11 @@ main {
 }
 
 @media (max-width: 900px) {
-  .calendar {
+  .calendar.is-week {
     grid-template-columns: repeat(2, 1fr);
+  }
+  .calendar.is-month {
+    grid-template-columns: repeat(7, 1fr);
   }
   .entry-form {
     grid-template-columns: 1fr;
@@ -312,8 +496,17 @@ main {
 }
 
 @media (max-width: 500px) {
-  .calendar {
+  .calendar.is-week {
     grid-template-columns: 1fr;
+  }
+  .calendar.is-month {
+    grid-template-columns: repeat(7, 1fr);
+    gap: 2px;
+  }
+  .month-cell {
+    min-height: 50px;
+    padding: 4px;
+    font-size: 10px;
   }
   .app-header,
   main {
