@@ -24,7 +24,16 @@ const els = {
   weekViewBtn: document.getElementById("weekViewBtn"),
   monthViewBtn: document.getElementById("monthViewBtn"),
   logTodayBtn: document.getElementById("logTodayBtn"),
-  exportCsvBtn: document.getElementById("exportCsvBtn"),
+  settingsBtn: document.getElementById("settingsBtn"),
+  settingsDialog: document.getElementById("settingsDialog"),
+  settingsCloseBtn: document.getElementById("settingsCloseBtn"),
+  categoriesList: document.getElementById("categoriesList"),
+  newCategoryLabel: document.getElementById("newCategoryLabel"),
+  addCategoryBtn: document.getElementById("addCategoryBtn"),
+  holidaysText: document.getElementById("holidaysText"),
+  saveHolidaysBtn: document.getElementById("saveHolidaysBtn"),
+  holidaysStatus: document.getElementById("holidaysStatus"),
+  dialogExportCsvBtn: document.getElementById("dialogExportCsvBtn"),
   form: document.getElementById("entryForm"),
   formTitle: document.getElementById("formTitle"),
   entryId: document.getElementById("entryId"),
@@ -127,8 +136,10 @@ function isWeekend(date) {
   return day === 0 || day === 6;
 }
 
-function expectedHoursForDate(date) {
-  return isWeekend(date) ? 0 : EXPECTED_HOURS_PER_WEEKDAY;
+function expectedHoursForDate(date, holidaySet) {
+  if (isWeekend(date)) return 0;
+  if (holidaySet && holidaySet.has(toISODate(date))) return 0;
+  return EXPECTED_HOURS_PER_WEEKDAY;
 }
 
 function loggedHoursForDate(isoDate) {
@@ -178,6 +189,7 @@ function renderWeek() {
   els.weekRange.textContent = `${formatDateShort(state.weekStart)} – ${formatDateShort(weekEnd)}, ${weekEnd.getFullYear()}`;
 
   const categoryById = new Map(getAllCategories().map((c) => [c.id, c]));
+  const holidaySet = getHolidaySet();
 
   let weekTotal = 0;
   let weekExpected = 0;
@@ -189,7 +201,7 @@ function renderWeek() {
     const iso = toISODate(day);
     const dayEntries = entriesForDate(iso);
     const dayTotal = dayEntries.reduce((sum, e) => sum + Number(e.hours), 0);
-    const expected = expectedHoursForDate(day);
+    const expected = expectedHoursForDate(day, holidaySet);
     weekTotal += dayTotal;
     weekExpected += expected;
 
@@ -197,6 +209,11 @@ function renderWeek() {
     let classes = "day-card";
     if (isSameDay(day, today)) classes += " is-today";
     if (isWeekend(day)) classes += " is-weekend";
+    if (holidaySet.has(iso)) {
+      classes += " is-holiday";
+      const h = getHoliday(iso);
+      if (h) card.title = h.label;
+    }
     card.className = classes;
 
     const header = document.createElement("div");
@@ -253,6 +270,7 @@ function renderMonth() {
   els.weekRange.textContent = monthStart.toLocaleDateString(undefined, { month: "long", year: "numeric" });
 
   const categoryById = new Map(getAllCategories().map((c) => [c.id, c]));
+  const holidaySet = getHolidaySet();
 
   let monthTotal = 0;
   let monthExpected = 0;
@@ -274,7 +292,7 @@ function renderMonth() {
     const inMonth = day.getMonth() === monthStart.getMonth();
     if (inMonth) {
       monthTotal += dayTotal;
-      monthExpected += expectedHoursForDate(day);
+      monthExpected += expectedHoursForDate(day, holidaySet);
     }
 
     const cell = document.createElement("div");
@@ -282,8 +300,10 @@ function renderMonth() {
     if (!inMonth) classes += " is-out-of-month";
     if (isSameDay(day, today)) classes += " is-today";
     if (isWeekend(day)) classes += " is-weekend";
+    if (holidaySet.has(iso)) classes += " is-holiday";
     cell.className = classes;
-    cell.title = "Click to log hours for this day";
+    const holiday = holidaySet.has(iso) ? getHoliday(iso) : null;
+    cell.title = holiday ? holiday.label : "Click to log hours for this day";
     cell.addEventListener("click", () => {
       resetForm();
       els.entryDate.value = iso;
@@ -338,6 +358,9 @@ function renderEntry(entry, categoryById) {
   if (category && category.builtin) {
     li.classList.add("is-leave");
   }
+  if (category && category.note) {
+    li.title = category.note;
+  }
 
   const row = document.createElement("div");
   row.className = "entry-row";
@@ -346,7 +369,7 @@ function renderEntry(entry, categoryById) {
     <span class="entry-hours">${formatHours(entry.hours)} h</span>
   `;
   const projectSpan = row.querySelector(".entry-project");
-  projectSpan.textContent = entry.project;
+  projectSpan.textContent = (category ? category.label : null) || entry.project;
   if (category && category.builtin) {
     const badge = document.createElement("span");
     badge.className = "entry-badge";
@@ -443,18 +466,26 @@ function populateProjectSelect(selectedId) {
   const leaveGroup = document.createElement("optgroup");
   leaveGroup.label = "Leave";
   for (const cat of BUILTIN_CATEGORIES) {
-    leaveGroup.appendChild(makeOption(cat.id, cat.label));
+    leaveGroup.appendChild(makeOption(cat.id, cat.label, cat.note));
   }
   select.appendChild(leaveGroup);
 
   const custom = loadCustomCategories();
-  if (custom.length) {
-    const projectGroup = document.createElement("optgroup");
-    projectGroup.label = "Projects";
-    for (const cat of custom) {
-      projectGroup.appendChild(makeOption(cat.id, cat.label));
+  const byGroup = new Map();
+  for (const cat of custom) {
+    const key = (cat.group || "").trim() || "Projects";
+    if (!byGroup.has(key)) byGroup.set(key, []);
+    byGroup.get(key).push(cat);
+  }
+  const groupNames = [...byGroup.keys()].filter((k) => k !== "Projects").sort();
+  if (byGroup.has("Projects")) groupNames.push("Projects");
+  for (const groupName of groupNames) {
+    const og = document.createElement("optgroup");
+    og.label = groupName;
+    for (const cat of byGroup.get(groupName)) {
+      og.appendChild(makeOption(cat.id, cat.label, cat.note));
     }
-    select.appendChild(projectGroup);
+    select.appendChild(og);
   }
 
   const addOpt = makeOption(ADD_NEW_SENTINEL, "+ Add new project…");
@@ -463,10 +494,11 @@ function populateProjectSelect(selectedId) {
   if (selectedId) select.value = selectedId;
 }
 
-function makeOption(value, text) {
+function makeOption(value, text, note) {
   const opt = document.createElement("option");
   opt.value = value;
   opt.textContent = text;
+  if (note) opt.title = note;
   return opt;
 }
 
@@ -596,6 +628,166 @@ function csvEscape(value) {
   return s;
 }
 
+function openSettings() {
+  renderCategoriesList();
+  els.holidaysText.value = formatHolidaysText(loadHolidays());
+  els.holidaysStatus.textContent = "";
+  els.holidaysStatus.className = "settings-status";
+  els.settingsDialog.showModal();
+}
+
+function closeSettings() {
+  els.settingsDialog.close();
+}
+
+function renderCategoriesList() {
+  const container = els.categoriesList;
+  container.innerHTML = "";
+
+  const builtinSection = document.createElement("div");
+  builtinSection.className = "settings-group";
+  const builtinHeader = document.createElement("h4");
+  builtinHeader.textContent = "Leave (built-in)";
+  builtinSection.appendChild(builtinHeader);
+  for (const cat of BUILTIN_CATEGORIES) {
+    const row = document.createElement("div");
+    row.className = "settings-row settings-row-builtin";
+    const label = document.createElement("span");
+    label.textContent = cat.label;
+    row.appendChild(label);
+    builtinSection.appendChild(row);
+  }
+  container.appendChild(builtinSection);
+
+  const customSection = document.createElement("div");
+  customSection.className = "settings-group";
+  const customHeader = document.createElement("h4");
+  customHeader.textContent = "Custom";
+  customSection.appendChild(customHeader);
+
+  const custom = loadCustomCategories();
+  if (custom.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "settings-empty";
+    empty.textContent = "No custom categories yet.";
+    customSection.appendChild(empty);
+  } else {
+    for (let i = 0; i < custom.length; i++) {
+      customSection.appendChild(makeCustomCategoryRow(custom[i], i, custom.length));
+    }
+  }
+  container.appendChild(customSection);
+}
+
+function makeCustomCategoryRow(cat, idx, total) {
+  const row = document.createElement("div");
+  row.className = "settings-row";
+
+  const labelInput = document.createElement("input");
+  labelInput.type = "text";
+  labelInput.value = cat.label;
+  labelInput.className = "settings-input-label";
+  labelInput.placeholder = "Name";
+  labelInput.addEventListener("change", () => {
+    const v = labelInput.value.trim();
+    if (!v) { labelInput.value = cat.label; return; }
+    updateCustomCategory(cat.id, { label: v });
+    afterCategoryEdit();
+  });
+  row.appendChild(labelInput);
+
+  const groupInput = document.createElement("input");
+  groupInput.type = "text";
+  groupInput.value = cat.group || "";
+  groupInput.className = "settings-input-group";
+  groupInput.placeholder = "Group";
+  groupInput.addEventListener("change", () => {
+    updateCustomCategory(cat.id, { group: groupInput.value.trim() });
+    afterCategoryEdit();
+  });
+  row.appendChild(groupInput);
+
+  const noteInput = document.createElement("input");
+  noteInput.type = "text";
+  noteInput.value = cat.note || "";
+  noteInput.className = "settings-input-note";
+  noteInput.placeholder = "Note";
+  noteInput.addEventListener("change", () => {
+    updateCustomCategory(cat.id, { note: noteInput.value.trim() });
+    afterCategoryEdit();
+  });
+  row.appendChild(noteInput);
+
+  const upBtn = document.createElement("button");
+  upBtn.type = "button";
+  upBtn.textContent = "↑";
+  upBtn.className = "settings-icon-btn";
+  upBtn.disabled = idx === 0;
+  upBtn.title = "Move up";
+  upBtn.addEventListener("click", () => {
+    moveCustomCategory(cat.id, -1);
+    renderCategoriesList();
+    afterCategoryEdit();
+  });
+  row.appendChild(upBtn);
+
+  const downBtn = document.createElement("button");
+  downBtn.type = "button";
+  downBtn.textContent = "↓";
+  downBtn.className = "settings-icon-btn";
+  downBtn.disabled = idx === total - 1;
+  downBtn.title = "Move down";
+  downBtn.addEventListener("click", () => {
+    moveCustomCategory(cat.id, 1);
+    renderCategoriesList();
+    afterCategoryEdit();
+  });
+  row.appendChild(downBtn);
+
+  const deleteBtn = document.createElement("button");
+  deleteBtn.type = "button";
+  deleteBtn.textContent = "×";
+  deleteBtn.className = "settings-icon-btn settings-delete-btn";
+  deleteBtn.title = "Delete category";
+  deleteBtn.addEventListener("click", () => {
+    if (!confirm(`Delete category "${cat.label}"? Existing entries will keep their stored label.`)) return;
+    deleteCustomCategory(cat.id);
+    renderCategoriesList();
+    afterCategoryEdit();
+  });
+  row.appendChild(deleteBtn);
+
+  return row;
+}
+
+function afterCategoryEdit() {
+  populateProjectSelect(els.entryProject.value || "");
+  renderCalendar();
+}
+
+function handleAddCategory() {
+  const label = els.newCategoryLabel.value.trim();
+  if (!label) return;
+  addCustomCategory(label);
+  els.newCategoryLabel.value = "";
+  renderCategoriesList();
+  afterCategoryEdit();
+}
+
+function handleSaveHolidays() {
+  const { parsed, errors } = parseHolidaysText(els.holidaysText.value);
+  if (errors.length > 0) {
+    els.holidaysStatus.textContent = errors[0];
+    els.holidaysStatus.className = "settings-status is-error";
+    return;
+  }
+  saveHolidays(parsed);
+  els.holidaysText.value = formatHolidaysText(parsed);
+  els.holidaysStatus.textContent = `Saved ${parsed.length} holiday${parsed.length === 1 ? "" : "s"}.`;
+  els.holidaysStatus.className = "settings-status is-success";
+  renderCalendar();
+}
+
 function init() {
   els.prevWeek.addEventListener("click", () => navigatePeriod(-1));
   els.nextWeek.addEventListener("click", () => navigatePeriod(1));
@@ -603,7 +795,20 @@ function init() {
   els.weekViewBtn.addEventListener("click", () => setView("week"));
   els.monthViewBtn.addEventListener("click", () => setView("month"));
   els.logTodayBtn.addEventListener("click", logToday);
-  els.exportCsvBtn.addEventListener("click", exportCsv);
+  els.settingsBtn.addEventListener("click", openSettings);
+  els.settingsCloseBtn.addEventListener("click", closeSettings);
+  els.settingsDialog.addEventListener("click", (e) => {
+    if (e.target === els.settingsDialog) closeSettings();
+  });
+  els.addCategoryBtn.addEventListener("click", handleAddCategory);
+  els.newCategoryLabel.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      handleAddCategory();
+    }
+  });
+  els.saveHolidaysBtn.addEventListener("click", handleSaveHolidays);
+  els.dialogExportCsvBtn.addEventListener("click", exportCsv);
   els.form.addEventListener("submit", handleSubmit);
   els.cancelBtn.addEventListener("click", resetForm);
   els.entryProject.addEventListener("change", handleProjectChange);

@@ -25,7 +25,7 @@
       </div>
 
       <button id="logTodayBtn" type="button" class="log-today-btn">Log today</button>
-      <button id="exportCsvBtn" type="button" class="export-btn">Export CSV</button>
+      <button id="settingsBtn" type="button" class="settings-btn">Settings</button>
       <span id="weekTotal" class="week-total"></span>
       <span id="weekProgress" class="week-progress" hidden></span>
     </section>
@@ -65,7 +65,41 @@
     </section>
   </main>
 
+  <dialog id="settingsDialog" class="settings-dialog">
+    <header>
+      <h2>Settings</h2>
+      <button id="settingsCloseBtn" type="button" class="dialog-close" aria-label="Close">&times;</button>
+    </header>
+
+    <section>
+      <h3>Categories</h3>
+      <p class="settings-hint">Built-in categories are locked. Custom categories can be renamed, grouped, annotated, reordered, or deleted.</p>
+      <div id="categoriesList"></div>
+      <div class="add-category-row">
+        <input id="newCategoryLabel" type="text" placeholder="New category name" />
+        <button id="addCategoryBtn" type="button">Add</button>
+      </div>
+    </section>
+
+    <section>
+      <h3>Holidays</h3>
+      <p class="settings-hint">One per line: <code>YYYY-MM-DD Label</code>. Holidays count as 0 expected hours.</p>
+      <textarea id="holidaysText" rows="6" spellcheck="false" placeholder="2026-12-25 Christmas"></textarea>
+      <div class="holidays-actions">
+        <button id="saveHolidaysBtn" type="button">Save holidays</button>
+        <span id="holidaysStatus" class="settings-status"></span>
+      </div>
+    </section>
+
+    <section>
+      <h3>Export</h3>
+      <p class="settings-hint">Download all entries as CSV.</p>
+      <button id="dialogExportCsvBtn" type="button">Download CSV</button>
+    </section>
+  </dialog>
+
   <script src="categories.js"></script>
+  <script src="holidays.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
