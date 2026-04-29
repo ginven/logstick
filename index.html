@@ -14,11 +14,20 @@
 
   <main>
     <section class="week-controls">
-      <button id="prevWeek" type="button" aria-label="Previous week">&laquo;</button>
+      <button id="prevWeek" type="button" aria-label="Previous">&laquo;</button>
       <button id="todayBtn" type="button">Today</button>
-      <button id="nextWeek" type="button" aria-label="Next week">&raquo;</button>
+      <button id="nextWeek" type="button" aria-label="Next">&raquo;</button>
       <span id="weekRange" class="week-range"></span>
+
+      <div class="view-toggle" role="group" aria-label="View">
+        <button id="weekViewBtn" type="button" class="view-btn is-active">Week</button>
+        <button id="monthViewBtn" type="button" class="view-btn">Month</button>
+      </div>
+
+      <button id="logTodayBtn" type="button" class="log-today-btn">Log today</button>
+      <button id="settingsBtn" type="button" class="settings-btn">Settings</button>
       <span id="weekTotal" class="week-total"></span>
+      <span id="weekProgress" class="week-progress" hidden></span>
     </section>
 
     <section class="calendar" id="calendar" aria-label="Weekly calendar"></section>
@@ -39,8 +48,8 @@
         </div>
 
         <div class="field field-wide">
-          <label for="entryProject">Project</label>
-          <input type="text" id="entryProject" placeholder="e.g. Logstick" required />
+          <label for="entryProject">Category / Project</label>
+          <select id="entryProject" required></select>
         </div>
 
         <div class="field field-wide">
@@ -56,6 +65,41 @@
     </section>
   </main>
 
+  <dialog id="settingsDialog" class="settings-dialog">
+    <header>
+      <h2>Settings</h2>
+      <button id="settingsCloseBtn" type="button" class="dialog-close" aria-label="Close">&times;</button>
+    </header>
+
+    <section>
+      <h3>Categories</h3>
+      <p class="settings-hint">Built-in categories are locked. Custom categories can be renamed, grouped, annotated, reordered, or deleted.</p>
+      <div id="categoriesList"></div>
+      <div class="add-category-row">
+        <input id="newCategoryLabel" type="text" placeholder="New category name" />
+        <button id="addCategoryBtn" type="button">Add</button>
+      </div>
+    </section>
+
+    <section>
+      <h3>Holidays</h3>
+      <p class="settings-hint">One per line: <code>YYYY-MM-DD Label</code>. Holidays count as 0 expected hours.</p>
+      <textarea id="holidaysText" rows="6" spellcheck="false" placeholder="2026-12-25 Christmas"></textarea>
+      <div class="holidays-actions">
+        <button id="saveHolidaysBtn" type="button">Save holidays</button>
+        <span id="holidaysStatus" class="settings-status"></span>
+      </div>
+    </section>
+
+    <section>
+      <h3>Export</h3>
+      <p class="settings-hint">Download all entries as CSV.</p>
+      <button id="dialogExportCsvBtn" type="button">Download CSV</button>
+    </section>
+  </dialog>
+
+  <script src="categories.js"></script>
+  <script src="holidays.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
